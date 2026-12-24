@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import DonationActivityChart from "./donation-activity-chart";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,8 +11,11 @@ import {
   Users,
   ClipboardList,
   Plus,
+  RefreshCw,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { apiRequest } from "@/services/api-client";
+import DashboardStats from "./dashboard-stats";
 
 const roleContent = {
   donor: {
@@ -33,6 +38,51 @@ const roleContent = {
 export default function DashboardOverview() {
   const { data: session, isPending } = authClient.useSession();
 
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState("");
+  const [retry, setRetry] = useState(0);
+
+  const user = session?.user;
+  const role = user?.role || "donor";
+
+  useEffect(() => {
+    if (isPending || !["admin", "volunteer"].includes(role)) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchStats = async () => {
+      try {
+        setStatsLoading(true);
+        setStatsError("");
+
+        const result = await apiRequest("/api/dashboard/stats");
+
+        if (isMounted) {
+          setStats(result.data);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setStatsError(
+            error.message || "Failed to load dashboard statistics.",
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setStatsLoading(false);
+        }
+      }
+    };
+
+    fetchStats();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [role, isPending, retry]);
+
   if (isPending) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -46,8 +96,6 @@ export default function DashboardOverview() {
     );
   }
 
-  const user = session?.user;
-  const role = user?.role || "donor";
   const content = roleContent[role] || roleContent.donor;
 
   const actions = {
@@ -142,6 +190,43 @@ export default function DashboardOverview() {
         />
       </section>
 
+      {/* Admin & Volunteer Statistics */}
+      {["admin", "volunteer"].includes(role) && (
+        <section>
+          {statsLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-36 animate-pulse rounded-2xl bg-surface-secondary"
+                />
+              ))}
+            </div>
+          ) : statsError ? (
+            <div className="rounded-2xl border border-danger/20 bg-surface p-6">
+              <p className="font-semibold text-danger">
+                Unable to load dashboard statistics
+              </p>
+              <p className="mt-2 text-sm text-muted">{statsError}</p>
+
+              <button
+                type="button"
+                onClick={() => setRetry((value) => value + 1)}
+                className="btn-primary mt-4 rounded-lg px-4 py-2.5 text-sm"
+              >
+                <RefreshCw size={15} />
+                Try Again
+              </button>
+            </div>
+          ) : stats ? (
+            <div className="space-y-6">
+              <DashboardStats stats={stats} />
+              <DonationActivityChart />
+            </div>
+          ) : null}
+        </section>
+      )}
+
       {/* Quick Actions */}
       <section>
         <div className="mb-5">
@@ -161,7 +246,7 @@ export default function DashboardOverview() {
                 href={action.href}
                 className="group rounded-2xl border border-border bg-surface p-5 transition-all hover:-translate-y-1 hover:border-brand/30 hover:shadow-card"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-brand-light text-brand">
                   <Icon size={21} />
                 </div>
 
