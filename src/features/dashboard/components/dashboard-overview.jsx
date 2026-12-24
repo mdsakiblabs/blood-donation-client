@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import DonationActivityChart from "./donation-activity-chart";
+import RecentDonationRequests from "@/features/donations/components/recent-donation-requests";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -189,6 +190,9 @@ export default function DashboardOverview() {
           className="absolute -bottom-8 -right-5 hidden text-white/[0.07] sm:block"
         />
       </section>
+
+      {/* Donor Recent Donation Requests */}
+      {role === "donor" && <RecentDonationRequests />}
 
       {/* Admin & Volunteer Statistics */}
       {["admin", "volunteer"].includes(role) && (
