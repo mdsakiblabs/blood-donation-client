@@ -5,9 +5,13 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import bd from "bd-geojson";
+
+import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/services/api-client";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+const districts = bd.getDistricts();
 
 const initialFormData = {
   recipientName: "",
@@ -29,9 +33,19 @@ const labelClass = "text-sm font-semibold text-foreground";
 export default function CreateDonationForm() {
   const router = useRouter();
 
+  const { data: session } = authClient.useSession();
+
   const [formData, setFormData] = useState(initialFormData);
   const [submitting, setSubmitting] = useState(false);
   const [minDate, setMinDate] = useState("");
+
+  const selectedDistrict = districts.find(
+    (district) => district.name === formData.recipientDistrict,
+  );
+
+  const upazilas = selectedDistrict
+    ? bd.getUpazilasByDistrict(String(selectedDistrict.id))
+    : [];
 
   useEffect(() => {
     setMinDate(new Date().toLocaleDateString("en-CA"));
@@ -43,6 +57,7 @@ export default function CreateDonationForm() {
     setFormData((previous) => ({
       ...previous,
       [name]: value,
+      ...(name === "recipientDistrict" ? { recipientUpazila: "" } : {}),
     }));
   };
 
@@ -51,14 +66,19 @@ export default function CreateDonationForm() {
 
     if (submitting) return;
 
+    if (!selectedDistrict || !formData.recipientUpazila) {
+      toast.error("Please select recipient's district and upazila.");
+      return;
+    }
+
     try {
       setSubmitting(true);
 
       const payload = {
         ...formData,
         recipientName: formData.recipientName.trim(),
-        recipientDistrict: formData.recipientDistrict.trim(),
-        recipientUpazila: formData.recipientUpazila.trim(),
+        recipientDistrict: formData.recipientDistrict,
+        recipientUpazila: formData.recipientUpazila,
         hospitalName: formData.hospitalName.trim(),
         fullAddress: formData.fullAddress.trim(),
         requestMessage: formData.requestMessage.trim(),
@@ -110,11 +130,47 @@ export default function CreateDonationForm() {
         onSubmit={handleSubmit}
         className="space-y-7 rounded-2xl border border-border bg-surface p-5 shadow-soft sm:p-8"
       >
+        {/* Requester Information */}
+        <section>
+          <h2 className="text-base font-bold text-foreground">
+            Requester Information
+          </h2>
+
+          <p className="mt-1 text-sm text-muted">
+            Your account information is automatically provided.
+          </p>
+
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <label className={labelClass}>
+              Requester Name
+              <input
+                type="text"
+                value={session?.user?.name || ""}
+                readOnly
+                className={`${inputClass} cursor-not-allowed bg-surface-secondary`}
+              />
+            </label>
+
+            <label className={labelClass}>
+              Requester Email
+              <input
+                type="email"
+                value={session?.user?.email || ""}
+                readOnly
+                className={`${inputClass} cursor-not-allowed bg-surface-secondary`}
+              />
+            </label>
+          </div>
+        </section>
+
+        <div className="border-t border-border" />
+
         {/* Recipient Information */}
         <section>
           <h2 className="text-base font-bold text-foreground">
             Recipient Information
           </h2>
+
           <p className="mt-1 text-sm text-muted">
             Enter the details of the person who needs blood.
           </p>
@@ -153,28 +209,51 @@ export default function CreateDonationForm() {
 
             <label className={labelClass}>
               District *
-              <input
-                type="text"
+              <select
                 name="recipientDistrict"
                 value={formData.recipientDistrict}
                 onChange={handleChange}
-                placeholder="Enter district"
                 className={inputClass}
                 required
-              />
+              >
+                <option value="">Select district</option>
+
+                {districts
+                  .slice()
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((district) => (
+                    <option key={district.id} value={district.name}>
+                      {district.name}
+                    </option>
+                  ))}
+              </select>
             </label>
 
             <label className={labelClass}>
               Upazila *
-              <input
-                type="text"
+              <select
                 name="recipientUpazila"
                 value={formData.recipientUpazila}
                 onChange={handleChange}
-                placeholder="Enter upazila"
-                className={inputClass}
+                className={`${inputClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                disabled={!selectedDistrict}
                 required
-              />
+              >
+                <option value="">
+                  {selectedDistrict
+                    ? "Select upazila"
+                    : "Select district first"}
+                </option>
+
+                {upazilas
+                  .slice()
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((upazila) => (
+                    <option key={upazila.id} value={upazila.name}>
+                      {upazila.name}
+                    </option>
+                  ))}
+              </select>
             </label>
           </div>
         </section>
@@ -186,6 +265,7 @@ export default function CreateDonationForm() {
           <h2 className="text-base font-bold text-foreground">
             Hospital & Location
           </h2>
+
           <p className="mt-1 text-sm text-muted">
             Where should the donor go to donate blood?
           </p>
@@ -226,6 +306,7 @@ export default function CreateDonationForm() {
           <h2 className="text-base font-bold text-foreground">
             Donation Schedule
           </h2>
+
           <p className="mt-1 text-sm text-muted">
             Select the preferred donation date and time.
           </p>
