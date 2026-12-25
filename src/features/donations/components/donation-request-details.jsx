@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -66,6 +66,7 @@ function DetailItem({ icon: Icon, label, value }) {
 export default function DonationRequestDetails() {
   const { id } = useParams();
   const pathname = usePathname();
+  const router = useRouter();
 
   const isDashboard = pathname.startsWith("/dashboard");
   const backLink = isDashboard ? "/dashboard/requests" : "/requests";
@@ -79,22 +80,32 @@ export default function DonationRequestDetails() {
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState("");
 
+  // Redirect logged-out visitors from public donation details
+  useEffect(() => {
+    if (!isDashboard && !sessionLoading && !session?.user) {
+      const callbackURL = encodeURIComponent(pathname);
+      router.replace(`/login?callbackURL=${callbackURL}`);
+    }
+  }, [isDashboard, sessionLoading, session, pathname, router]);
+
   const fetchRequest = useCallback(async () => {
-    if (!id || !API_URL) return;
+    if (!id || !API_URL || sessionLoading) return;
+
+    // Public donation details require authentication
+    if (!isDashboard && !session?.user) return;
 
     setLoading(true);
     setError("");
 
     try {
       const result = await apiRequest(`/api/donations/${id}`);
-
       setRequest(result.data);
     } catch (err) {
       setError(err.message || "Failed to load donation request.");
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, sessionLoading, session, isDashboard]);
 
   useEffect(() => {
     fetchRequest();
@@ -165,6 +176,11 @@ export default function DonationRequestDetails() {
       setAccepting(false);
     }
   };
+
+  // Wait for authentication before rendering public donation details
+  if (!isDashboard && (sessionLoading || !session?.user)) {
+    return null;
+  }
 
   if (loading) {
     return (

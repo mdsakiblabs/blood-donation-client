@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
 import { toast } from "sonner";
 
@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth-client";
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,8 +45,16 @@ export default function LoginForm() {
 
       toast.success("Welcome back! Login successful.");
 
-      router.push("/dashboard");
-      router.refresh();
+      const callbackURL = searchParams.get("callbackURL");
+
+      const redirectTo =
+        callbackURL &&
+        callbackURL.startsWith("/") &&
+        !callbackURL.startsWith("//")
+          ? callbackURL
+          : "/dashboard";
+
+      window.location.assign(redirectTo);
     } catch (error) {
       toast.error(error.message || "Something went wrong.");
     } finally {
