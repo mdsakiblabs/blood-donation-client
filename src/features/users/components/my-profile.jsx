@@ -8,9 +8,13 @@ import {
   Droplet,
   Save,
   RefreshCw,
+  Camera,
+  Pencil,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiRequest } from "@/services/api-client";
+import { uploadImage } from "@/services/image-upload-service";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -28,6 +32,8 @@ export default function MyProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
@@ -58,29 +64,88 @@ export default function MyProfile() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const isDirty =
+    form.name !== (profile?.name || "") ||
+    form.image !== (profile?.image || "") ||
+    form.bloodGroup !== (profile?.bloodGroup || "") ||
+    form.district !== (profile?.district || "") ||
+    form.upazila !== (profile?.upazila || "");
+
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+
+    try {
+      const imageUrl = await uploadImage(file);
+
+      setForm((prev) => ({
+        ...prev,
+        image: imageUrl,
+      }));
+
+      toast.success("Profile image uploaded successfully.");
+    } catch (err) {
+      toast.error(err.message || "Image upload failed.");
+    } finally {
+      setUploadingImage(false);
+      event.target.value = "";
+    }
+  };
+
+  const handleCancel = () => {
+    setForm({
+      name: profile?.name || "",
+      image: profile?.image || "",
+      bloodGroup: profile?.bloodGroup || "",
+      district: profile?.district || "",
+      upazila: profile?.upazila || "",
+    });
+
+    setEditing(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!editing) {
+      setEditing(true);
+      return;
+    }
+
+    if (!isDirty) {
+      handleCancel();
+      return;
+    }
+
+    if (uploadingImage) {
+      toast.error("Please wait for image upload to finish.");
+      return;
+    }
+
     setSaving(true);
 
     try {
-      const updateData = { ...form };
-
-     
-      if (!updateData.image.trim()) {
-        delete updateData.image;
-      }
-
       const result = await apiRequest("/api/users/me", {
         method: "PATCH",
-        body: JSON.stringify(updateData),
+        body: JSON.stringify(form),
       });
 
       const updatedUser = result.data;
 
-      setProfile((prev) => ({ ...prev, ...updatedUser }));
+      setProfile((prev) => ({
+        ...prev,
+        ...updatedUser,
+      }));
+
       setForm({
         name: updatedUser.name || "",
         image: updatedUser.image || "",
@@ -89,6 +154,7 @@ export default function MyProfile() {
         upazila: updatedUser.upazila || "",
       });
 
+      setEditing(false);
       toast.success("Profile updated successfully.");
     } catch (err) {
       toast.error(err.message || "Failed to update profile.");
@@ -96,6 +162,12 @@ export default function MyProfile() {
       setSaving(false);
     }
   };
+
+  const buttonLabel = !editing
+    ? "Edit Profile"
+    : isDirty
+      ? "Save Changes"
+      : "Cancel";
 
   if (loading) {
     return (
@@ -110,6 +182,7 @@ export default function MyProfile() {
     return (
       <div className="rounded-2xl border border-border bg-surface p-8 text-center">
         <p className="mb-4 text-sm text-danger">{error}</p>
+
         <button
           onClick={fetchProfile}
           className="btn-primary mx-auto h-10 rounded-xl px-5 text-sm"
@@ -127,9 +200,11 @@ export default function MyProfile() {
         <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-brand">
           Account Settings
         </p>
+
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           My Profile
         </h1>
+
         <p className="mt-2 text-sm text-muted">
           Manage your personal information and donor details.
         </p>
@@ -141,7 +216,7 @@ export default function MyProfile() {
             {form.image ? (
               <img
                 src={form.image}
-                alt={form.name}
+                alt={form.name || "Profile image"}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -151,9 +226,11 @@ export default function MyProfile() {
 
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold text-foreground">
-              {profile?.name || "Your Name"}
+              {form.name || "Your Name"}
             </h2>
+
             <p className="mt-1 text-sm text-muted">{profile?.email}</p>
+
             <span className="mt-2 inline-flex rounded-full bg-brand-light px-3 py-1 text-xs font-semibold capitalize text-brand">
               {profile?.role || "Donor"}
             </span>
@@ -165,8 +242,11 @@ export default function MyProfile() {
             <h3 className="text-base font-bold text-foreground">
               Personal Information
             </h3>
+
             <p className="mt-1 text-xs text-muted">
-              Update the information associated with your account.
+              {editing
+                ? "Update your information and save your changes."
+                : "Your personal information and donor details."}
             </p>
           </div>
 
@@ -178,14 +258,16 @@ export default function MyProfile() {
               >
                 Full Name
               </label>
+
               <input
                 id="name"
                 name="name"
                 value={form.name}
                 onChange={handleChange}
+                disabled={!editing || saving}
                 required
                 maxLength={100}
-                className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition focus:border-brand"
+                className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition focus:border-brand disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
                 placeholder="Your full name"
               />
             </div>
@@ -197,11 +279,13 @@ export default function MyProfile() {
               >
                 Email Address
               </label>
+
               <div className="relative">
                 <Mail
                   size={16}
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
                 />
+
                 <input
                   id="email"
                   value={profile?.email || ""}
@@ -209,6 +293,7 @@ export default function MyProfile() {
                   className="h-12 w-full cursor-not-allowed rounded-xl border border-border bg-surface-secondary pl-11 pr-4 text-sm text-muted"
                 />
               </div>
+
               <p className="mt-1.5 text-xs text-muted">
                 Email address cannot be changed here.
               </p>
@@ -221,20 +306,24 @@ export default function MyProfile() {
               >
                 Blood Group
               </label>
+
               <div className="relative">
                 <Droplet
                   size={16}
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-brand"
                 />
+
                 <select
                   id="bloodGroup"
                   name="bloodGroup"
                   value={form.bloodGroup}
                   onChange={handleChange}
+                  disabled={!editing || saving}
                   required
-                  className="h-12 w-full appearance-none rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand"
+                  className="h-12 w-full appearance-none rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
                 >
                   <option value="">Select blood group</option>
+
                   {BLOOD_GROUPS.map((group) => (
                     <option key={group} value={group}>
                       {group}
@@ -245,21 +334,53 @@ export default function MyProfile() {
             </div>
 
             <div>
-              <label
-                htmlFor="image"
-                className="mb-2 block text-sm font-semibold text-foreground"
-              >
-                Profile Image URL
+              <label className="mb-2 block text-sm font-semibold text-foreground">
+                Profile Image
               </label>
-              <input
-                id="image"
-                name="image"
-                type="url"
-                value={form.image}
-                onChange={handleChange}
-                className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm outline-none transition focus:border-brand"
-                placeholder="https://example.com/image.jpg"
-              />
+
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary text-muted">
+                  {form.image ? (
+                    <img
+                      src={form.image}
+                      alt="Profile preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserRound size={28} />
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition hover:border-brand hover:text-brand ${
+                      !editing || uploadingImage || saving
+                        ? "pointer-events-none opacity-50"
+                        : ""
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <RefreshCw size={16} className="animate-spin" />
+                    ) : (
+                      <Camera size={16} />
+                    )}
+
+                    {uploadingImage ? "Uploading..." : "Choose Image"}
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      disabled={!editing || uploadingImage || saving}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <p className="mt-2 text-xs text-muted">
+                    Maximum image size: 5MB.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div>
@@ -269,18 +390,21 @@ export default function MyProfile() {
               >
                 District
               </label>
+
               <div className="relative">
                 <MapPin
                   size={16}
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
                 />
+
                 <input
                   id="district"
                   name="district"
                   value={form.district}
                   onChange={handleChange}
+                  disabled={!editing || saving}
                   required
-                  className="h-12 w-full rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand"
+                  className="h-12 w-full rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
                   placeholder="Your district"
                 />
               </div>
@@ -293,36 +417,48 @@ export default function MyProfile() {
               >
                 Upazila
               </label>
+
               <div className="relative">
                 <MapPin
                   size={16}
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
                 />
+
                 <input
                   id="upazila"
                   name="upazila"
                   value={form.upazila}
                   onChange={handleChange}
+                  disabled={!editing || saving}
                   required
-                  className="h-12 w-full rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand"
+                  className="h-12 w-full rounded-xl border border-border bg-background pl-11 pr-4 text-sm outline-none transition focus:border-brand disabled:cursor-not-allowed disabled:bg-surface-secondary disabled:text-muted"
                   placeholder="Your upazila"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-border pt-5">
+          <div className="border-t border-border pt-5">
             <button
               type="submit"
-              disabled={saving}
-              className="btn-primary h-11 rounded-xl px-6 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={saving || uploadingImage}
+              className={`btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                !editing || !isDirty
+                  ? "sm:ml-auto sm:w-auto"
+                  : "sm:ml-auto sm:w-auto"
+              }`}
             >
               {saving ? (
-                <RefreshCw size={16} className="animate-spin" />
+                <RefreshCw size={17} className="animate-spin" />
+              ) : !editing ? (
+                <Pencil size={17} />
+              ) : isDirty ? (
+                <Save size={17} />
               ) : (
-                <Save size={16} />
+                <X size={17} />
               )}
-              {saving ? "Saving..." : "Save Changes"}
+
+              {saving ? "Saving..." : buttonLabel}
             </button>
           </div>
         </form>

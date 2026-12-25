@@ -12,10 +12,13 @@ import {
   LockKeyhole,
   Droplet,
   MapPin,
+  Camera,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { uploadImage } from "@/services/image-upload-service";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -24,6 +27,9 @@ export default function RegisterForm() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [image, setImage] = useState("");
+  const [preview, setPreview] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -36,15 +42,42 @@ export default function RegisterForm() {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  const handleImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const localPreview = URL.createObjectURL(file);
+    setPreview(localPreview);
+    setUploadingImage(true);
+
+    try {
+      const imageUrl = await uploadImage(file);
+
+      setImage(imageUrl);
+      setPreview(imageUrl);
+
+      toast.success("Profile image uploaded successfully.");
+    } catch (error) {
+      setImage("");
+      setPreview("");
+      toast.error(error.message || "Image upload failed.");
+    } finally {
+      URL.revokeObjectURL(localPreview);
+      setUploadingImage(false);
+      event.target.value = "";
+    }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (uploadingImage) {
+      toast.error("Please wait for the image upload to finish.");
+      return;
+    }
 
     if (formData.password.length < 8) {
       toast.error("Password must be at least 8 characters long.");
@@ -58,6 +91,7 @@ export default function RegisterForm() {
         name: formData.name.trim(),
         email: formData.email.trim(),
         password: formData.password,
+        image: image || undefined,
         bloodGroup: formData.bloodGroup,
         district: formData.district.trim(),
         upazila: formData.upazila.trim(),
@@ -82,6 +116,67 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <div>
+        <label className="mb-2 block text-sm font-semibold text-foreground">
+          Profile Image
+        </label>
+
+        <div className="flex items-center gap-4">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary text-muted">
+            {preview ? (
+              <img
+                src={preview}
+                alt="Profile preview"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <UserRound size={32} />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold transition hover:border-brand hover:text-brand ${
+                uploadingImage ? "pointer-events-none opacity-60" : ""
+              }`}
+            >
+              {uploadingImage ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <Camera size={16} />
+              )}
+              {uploadingImage ? "Uploading..." : "Choose Image"}
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={uploadingImage || loading}
+                className="hidden"
+              />
+            </label>
+
+            {image && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImage("");
+                  setPreview("");
+                }}
+                className="inline-flex items-center gap-1 rounded-xl px-3 py-2.5 text-sm text-danger hover:bg-danger/10"
+              >
+                <X size={15} />
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+
+        <p className="mt-2 text-xs text-muted">
+          Optional. JPG, PNG or other image formats, maximum 5MB.
+        </p>
+      </div>
+
       <div>
         <label
           htmlFor="name"
@@ -253,7 +348,7 @@ export default function RegisterForm() {
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || uploadingImage}
         className="btn-primary w-full rounded-xl px-5 py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? (
