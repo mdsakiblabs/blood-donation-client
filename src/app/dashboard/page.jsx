@@ -1,3 +1,5 @@
+export const instant = false;
+
 import DashboardOverview from "@/features/dashboard/components/dashboard-overview";
 
 export const metadata = {

@@ -1,13 +1,33 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { Menu, ArrowLeft, LayoutDashboard } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Menu, ArrowLeft } from "lucide-react";
 
+import { authClient } from "@/lib/auth-client";
 import DashboardSidebar from "./dashboard-sidebar";
 
 export default function DashboardShell({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+
+  const { data: session, isPending } = authClient.useSession();
+  const isAuthenticated = Boolean(session?.user);
+
+  useEffect(() => {
+    if (!isPending && !isAuthenticated) {
+      router.replace("/login");
+    }
+  }, [isPending, isAuthenticated, router]);
+
+  if (isPending || !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="size-9 animate-spin rounded-full border-4 border-brand/20 border-t-brand" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
