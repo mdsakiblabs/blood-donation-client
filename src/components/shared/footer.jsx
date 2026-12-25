@@ -86,7 +86,7 @@ export default function Footer() {
 
               <li className="flex items-start gap-3 lg:justify-startflex items-center justify-center gap-3 lg:justify-start text-sm text-white/60">
                 <Mail size={17} className="mt-0.5 shrink-0 text-[#F28BA5]" />
-                <span>Contact information coming soon</span>
+                <span>mdsakibhasanankon@gmail.com</span>
               </li>
             </ul>
           </div>
