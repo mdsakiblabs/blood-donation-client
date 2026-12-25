@@ -1,36 +1,208 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# BLOODLINE — Every Drop Matters ❤️
 
-## Getting Started
+BLOODLINE is a blood donation platform designed to connect people who need blood with willing donors. It simplifies the process of finding donors, managing blood donation requests, and supporting the community through a centralized platform.
 
-First, run the development server:
+## ✨ Features
+
+### Public Features
+
+- Responsive landing page with information about blood donation.
+- Browse available blood donation requests.
+- Search for blood donors using blood group and location.
+- View detailed donation request information.
+- User registration and login.
+
+### Authentication & User Management
+
+- Secure email and password authentication powered by Better Auth.
+- JWT-based API authentication.
+- User profile management.
+- Role-based access control.
+- Support for Donor, Volunteer, and Admin roles.
+- Account status management.
+
+### Blood Donation Management
+
+- Create blood donation requests.
+- Automatically populate requester information.
+- Select recipient district and upazila.
+- View personal donation requests.
+- Update and delete donation requests.
+- Accept available donation requests.
+- Manage request statuses.
+
+### Dashboard
+
+- Personalized dashboard.
+- Donation activity statistics.
+- Donation activity chart.
+- Manage personal profile.
+- Manage donation requests.
+- Admin and volunteer management features.
+
+### Funding
+
+- Support the platform through donations.
+- Stripe-powered payment checkout.
+- View funding history.
+- Payment success and cancellation pages.
+
+### AI Chatbot
+
+- AI-powered blood donation assistant.
+- Get general information about blood donation.
+- Learn about donor eligibility, preparation, and aftercare.
+
+## 🛠️ Technology Stack
+
+### Frontend
+
+- **Framework:** Next.js 16 (App Router)
+- **Library:** React 19
+- **Styling:** Tailwind CSS 4
+- **Authentication:** Better Auth
+- **Icons:** Lucide React
+- **Charts:** Recharts
+- **Animations:** Framer Motion
+- **Notifications:** Sonner
+- **Bangladesh Location Data:** bd-geojson
+
+### Backend & Services
+
+- **Runtime:** Node.js
+- **Server:** Express.js
+- **Database:** MongoDB
+- **Authentication:** Better Auth + JWT
+- **Payments:** Stripe
+- **AI:** Google Gemini API
+- **Image Hosting:** ImgBB
+
+## 📁 Project Structure
+
+```text
+src/
+├── app/
+│   ├── (auth)/
+│   │   ├── login/
+│   │   └── register/
+│   ├── (public)/
+│   │   ├── donors/
+│   │   ├── requests/
+│   │   └── page.jsx
+│   ├── dashboard/
+│   │   ├── funding/
+│   │   ├── profile/
+│   │   ├── requests/
+│   │   └── users/
+│   └── funding/
+│       ├── success/
+│       └── cancel/
+│
+├── components/
+│   ├── dashboard/
+│   ├── home/
+│   └── shared/
+│
+├── features/
+│   ├── auth/
+│   ├── chatbot/
+│   ├── dashboard/
+│   ├── donations/
+│   ├── donors/
+│   ├── funding/
+│   └── users/
+│
+├── lib/
+├── services/
+└── ...
+```
+
+The project follows a feature-based architecture to keep components, application logic, and shared resources organized and maintainable.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Make sure you have installed:
+
+- Node.js 20.9 or later
+- npm
+- Git
+- A running BLOODLINE backend server
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/mdsakiblabs/blood-donation-client.git
+```
+
+### 2. Navigate to the Project
+
+```bash
+cd blood-donation-client
+```
+
+### 3. Install Dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_IMGBB_API_KEY=your_imgbb_api_key
+```
+
+| Variable                    | Description                       |
+| --------------------------- | --------------------------------- |
+| `NEXT_PUBLIC_API_URL`       | Base URL of the BLOODLINE backend |
+| `NEXT_PUBLIC_IMGBB_API_KEY` | ImgBB API key for image uploads   |
+
+Replace the example values with your actual configuration.
+
+### 5. Start the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## 📦 Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command         | Description                          |
+| --------------- | ------------------------------------ |
+| `npm run dev`   | Start the development server         |
+| `npm run build` | Create an optimized production build |
+| `npm run start` | Start the production server          |
+| `npm run lint`  | Run ESLint                           |
 
-## Learn More
+## 🔗 Related Repository
 
-To learn more about Next.js, take a look at the following resources:
+**Backend Repository:**  
+https://github.com/mdsakiblabs/blood-donation-server
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The frontend communicates with the backend through REST API endpoints.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🔐 Security Notes
 
-## Deploy on Vercel
+- Never commit `.env` or other files containing secret credentials.
+- Keep backend secrets and API credentials on the server.
+- Configure the backend's allowed origins before production deployment.
+- Protect restricted operations with backend authentication and role-based authorization.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 👨‍💻 Author
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Sakib Hasan**
+
+GitHub: [@mdsakiblabs](https://github.com/mdsakiblabs)
+
+---
+
+<p align="center">
+  Made with ❤️ to make blood donation easier and save lives.
+</p>
