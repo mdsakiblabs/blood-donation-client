@@ -21,6 +21,7 @@ const navigation = [
   { label: "Home", href: "/" },
   { label: "Find Blood", href: "/requests" },
   { label: "Find Donors", href: "/donors" },
+  { label: "Funding", href: "/dashboard/funding", authOnly: true },
 ];
 
 export default function Navbar() {
@@ -34,9 +35,6 @@ export default function Navbar() {
 
   const user = session?.user;
   const isLoggedIn = Boolean(user);
-
-  const role = user?.role || "donor";
-  const status = user?.status || "active";
 
   const isActive = (href) => {
     if (href === "/") return pathname === "/";
@@ -63,7 +61,6 @@ export default function Navbar() {
   };
 
   // Shared profile content for desktop and mobile
-
   const ProfileCard = ({ desktop = false }) => (
     <button
       type="button"
@@ -141,6 +138,11 @@ export default function Navbar() {
     </div>
   );
 
+  // Only show authenticated navigation items to logged-in users
+  const visibleNavigation = navigation.filter(
+    (item) => !item.authOnly || (!isPending && isLoggedIn),
+  );
+
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white/95 backdrop-blur-xl">
       <nav
@@ -151,7 +153,7 @@ export default function Navbar() {
 
         {/* Desktop navigation */}
         <div className="hidden items-center gap-9 lg:flex">
-          {navigation.map((item) => (
+          {visibleNavigation.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -209,7 +211,7 @@ export default function Navbar() {
             {userMenuOpen && (
               <div className="absolute right-0 top-full z-50 mt-3 w-[min(320px,calc(100vw-40px))] rounded-2xl border border-border bg-white p-2 shadow-xl">
                 <div className="space-y-1">
-                  {navigation.map((item) => (
+                  {visibleNavigation.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
@@ -235,6 +237,7 @@ export default function Navbar() {
                     <LayoutDashboard size={18} />
                     Go to Dashboard
                   </Link>
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -272,7 +275,7 @@ export default function Navbar() {
           className="border-t border-border bg-white px-5 py-5 shadow-lg lg:hidden"
         >
           <div className="mx-auto flex max-w-[1440px] flex-col gap-2">
-            {navigation.map((item) => (
+            {visibleNavigation.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
