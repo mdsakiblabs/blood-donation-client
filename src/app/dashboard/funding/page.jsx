@@ -1,5 +1,5 @@
-import FundingPage from "@/features/funding/components/funding-page";
+import FundingPageRouter from "@/features/funding/components/funding-page-router";
 
 export default function FundingRoute() {
-  return <FundingPage />;
+  return <FundingPageRouter />;
 }
