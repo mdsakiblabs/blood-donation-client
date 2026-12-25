@@ -1,10 +1,10 @@
-import MyDonationRequests from "@/features/donations/components/my-donation-requests";
+import DonationRequestsRouter from "@/features/donations/components/donation-requests-router";
 
 export const metadata = {
-  title: "My Donation Requests | BLOODLINE",
-  description: "View and manage your blood donation requests.",
+  title: "Donation Requests | BLOODLINE",
+  description: "View and manage blood donation requests.",
 };
 
-export default function MyDonationRequestsPage() {
-  return <MyDonationRequests />;
+export default function DonationRequestsPage() {
+  return <DonationRequestsRouter />;
 }
