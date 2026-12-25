@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
 import { Menu, ArrowLeft, LayoutDashboard } from "lucide-react";
 
@@ -14,7 +14,9 @@ export default function DashboardShell({ children }) {
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-border bg-white lg:flex">
         <div className="min-h-0 flex-1">
-          <DashboardSidebar />
+          <Suspense fallback={<div className="h-full" />}>
+            <DashboardSidebar />
+          </Suspense>
         </div>
 
         <div className="border-t border-border p-5">
@@ -39,7 +41,9 @@ export default function DashboardShell({ children }) {
           />
 
           <aside className="absolute inset-y-0 left-0 w-[min(20rem,85vw)] bg-white shadow-2xl">
-            <DashboardSidebar onClose={() => setSidebarOpen(false)} />
+            <Suspense fallback={<div className="h-full" />}>
+              <DashboardSidebar onClose={() => setSidebarOpen(false)} />
+            </Suspense>
           </aside>
         </div>
       )}
