@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, HeartHandshake } from "lucide-react";
 
@@ -31,7 +32,15 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <LoginForm />
+        <Suspense
+          fallback={
+            <div className="py-10 text-center text-sm text-muted">
+              Loading login form...
+            </div>
+          }
+        >
+          <LoginForm />
+        </Suspense>
       </div>
 
       <div className="mt-6 text-center">
