@@ -1,6 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
-
+import ChatbotWidget from "@/features/chatbot/components/chatbot-widget";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -48,6 +48,7 @@ export default function RootLayout({ children }) {
     >
       <body className="min-h-full font-sans">
         {children}
+        <ChatbotWidget />
 
         <Toaster position="top-right" richColors closeButton duration={4000} />
       </body>
