@@ -16,16 +16,20 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import bd from "bd-geojson";
 
 import { authClient } from "@/lib/auth-client";
 import { uploadImage } from "@/services/image-upload-service";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
+const districts = bd.getDistricts();
+
 export default function RegisterForm() {
   const router = useRouter();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [image, setImage] = useState("");
@@ -35,19 +39,39 @@ export default function RegisterForm() {
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
     bloodGroup: "",
     district: "",
     upazila: "",
   });
 
+  const selectedDistrict = districts.find(
+    (district) => district.name === formData.district,
+  );
+
+  const upazilas = selectedDistrict
+    ? bd.getUpazilasByDistrict(String(selectedDistrict.id))
+    : [];
+
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === "district" ? { upazila: "" } : {}),
+    }));
   };
 
   const handleImageChange = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must not exceed 5MB.");
+      event.target.value = "";
+      return;
+    }
 
     const localPreview = URL.createObjectURL(file);
     setPreview(localPreview);
@@ -84,6 +108,16 @@ export default function RegisterForm() {
       return;
     }
 
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+
+    if (!selectedDistrict || !formData.upazila) {
+      toast.error("Please select your district and upazila.");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -93,8 +127,8 @@ export default function RegisterForm() {
         password: formData.password,
         image: image || undefined,
         bloodGroup: formData.bloodGroup,
-        district: formData.district.trim(),
-        upazila: formData.upazila.trim(),
+        district: formData.district,
+        upazila: formData.upazila,
       });
 
       if (error) {
@@ -116,6 +150,7 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Profile Image */}
       <div>
         <label className="mb-2 block text-sm font-semibold text-foreground">
           Profile Image
@@ -145,6 +180,7 @@ export default function RegisterForm() {
               ) : (
                 <Camera size={16} />
               )}
+
               {uploadingImage ? "Uploading..." : "Choose Image"}
 
               <input
@@ -177,6 +213,7 @@ export default function RegisterForm() {
         </p>
       </div>
 
+      {/* Full Name */}
       <div>
         <label
           htmlFor="name"
@@ -184,11 +221,13 @@ export default function RegisterForm() {
         >
           Full Name
         </label>
+
         <div className="relative">
           <UserRound
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
           />
+
           <input
             id="name"
             name="name"
@@ -203,6 +242,7 @@ export default function RegisterForm() {
         </div>
       </div>
 
+      {/* Email */}
       <div>
         <label
           htmlFor="email"
@@ -210,11 +250,13 @@ export default function RegisterForm() {
         >
           Email Address
         </label>
+
         <div className="relative">
           <Mail
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
           />
+
           <input
             id="email"
             name="email"
@@ -229,6 +271,7 @@ export default function RegisterForm() {
         </div>
       </div>
 
+      {/* Password */}
       <div>
         <label
           htmlFor="password"
@@ -236,11 +279,13 @@ export default function RegisterForm() {
         >
           Password
         </label>
+
         <div className="relative">
           <LockKeyhole
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
           />
+
           <input
             id="password"
             name="password"
@@ -253,6 +298,7 @@ export default function RegisterForm() {
             minLength={8}
             className={`${inputClass} pr-12`}
           />
+
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
@@ -264,6 +310,46 @@ export default function RegisterForm() {
         </div>
       </div>
 
+      {/* Confirm Password */}
+      <div>
+        <label
+          htmlFor="confirmPassword"
+          className="mb-2 block text-sm font-semibold text-foreground"
+        >
+          Confirm Password
+        </label>
+
+        <div className="relative">
+          <LockKeyhole
+            size={18}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+          />
+
+          <input
+            id="confirmPassword"
+            name="confirmPassword"
+            type={showConfirmPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            required
+            minLength={8}
+            className={`${inputClass} pr-12`}
+          />
+
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-muted transition hover:text-foreground"
+          >
+            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Blood Group */}
       <div>
         <label
           htmlFor="bloodGroup"
@@ -271,11 +357,13 @@ export default function RegisterForm() {
         >
           Blood Group
         </label>
+
         <div className="relative">
           <Droplet
             size={18}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
           />
+
           <select
             id="bloodGroup"
             name="bloodGroup"
@@ -285,6 +373,7 @@ export default function RegisterForm() {
             className={`${inputClass} appearance-none`}
           >
             <option value="">Select your blood group</option>
+
             {bloodGroups.map((group) => (
               <option key={group} value={group}>
                 {group}
@@ -294,6 +383,7 @@ export default function RegisterForm() {
         </div>
       </div>
 
+      {/* District and Upazila */}
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -302,21 +392,32 @@ export default function RegisterForm() {
           >
             District
           </label>
+
           <div className="relative">
             <MapPin
               size={18}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
             />
-            <input
+
+            <select
               id="district"
               name="district"
-              type="text"
-              placeholder="e.g. Khulna"
               value={formData.district}
               onChange={handleChange}
               required
-              className={inputClass}
-            />
+              className={`${inputClass} appearance-none`}
+            >
+              <option value="">Select district</option>
+
+              {districts
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((district) => (
+                  <option key={district.id} value={district.name}>
+                    {district.name}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
 
@@ -327,25 +428,40 @@ export default function RegisterForm() {
           >
             Upazila
           </label>
+
           <div className="relative">
             <MapPin
               size={18}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
             />
-            <input
+
+            <select
               id="upazila"
               name="upazila"
-              type="text"
-              placeholder="e.g. Sonadanga"
               value={formData.upazila}
               onChange={handleChange}
               required
-              className={inputClass}
-            />
+              disabled={!selectedDistrict}
+              className={`${inputClass} appearance-none disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              <option value="">
+                {selectedDistrict ? "Select upazila" : "Select district first"}
+              </option>
+
+              {upazilas
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((upazila) => (
+                  <option key={upazila.id} value={upazila.name}>
+                    {upazila.name}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
       </div>
 
+      {/* Submit */}
       <button
         type="submit"
         disabled={loading || uploadingImage}
