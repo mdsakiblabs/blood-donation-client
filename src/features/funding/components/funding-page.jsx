@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 
 import { apiRequest } from "@/services/api-client";
+import FundingHistory from "./funding-history";
 
 const amounts = [100, 200, 500, 1000, 2000];
 
@@ -26,6 +27,11 @@ export default function FundingPage() {
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       toast.error("Please enter a valid funding amount.");
+      return;
+    }
+
+    if (!Number.isInteger(numericAmount * 100)) {
+      toast.error("Amount can have a maximum of two decimal places.");
       return;
     }
 
@@ -52,7 +58,7 @@ export default function FundingPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <section>
         <span className="text-xs font-bold uppercase tracking-wider text-brand">
           Make a Difference
@@ -77,6 +83,7 @@ export default function FundingPage() {
 
             <div>
               <h2 className="font-bold text-foreground">Make a Contribution</h2>
+
               <p className="mt-1 text-xs text-muted">
                 Choose an amount to support our platform.
               </p>
@@ -202,15 +209,18 @@ export default function FundingPage() {
                   maximumFractionDigits: 2,
                 })}
               </span>
+
               <span className="text-xs font-medium text-muted">{currency}</span>
             </div>
 
             <p className="mt-2 text-xs leading-5 text-muted">
-              You will review and complete your payment securely on Stripe.
+              You will complete your payment securely on Stripe.
             </p>
           </div>
         </aside>
       </div>
+
+      <FundingHistory />
     </div>
   );
 }
