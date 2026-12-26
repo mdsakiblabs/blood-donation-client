@@ -15,7 +15,7 @@ import {
   ShieldPlus,
 } from "lucide-react";
 import { toast } from "sonner";
-
+import ConfirmDialog from "@/components/shared/confirm-dialog";
 import { apiRequest } from "@/services/api-client";
 
 const filters = [
@@ -52,6 +52,7 @@ export default function AllUsers() {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
   const [openActionId, setOpenActionId] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
 
   // Close the active menu when clicking outside or pressing Escape.
   useEffect(() => {
@@ -128,63 +129,63 @@ export default function AllUsers() {
     setOpenActionId((currentId) => (currentId === userId ? null : userId));
   };
 
-  const updateUserStatus = async (user) => {
+  const updateUserStatus = (user) => {
     const nextStatus = user.status === "active" ? "blocked" : "active";
 
-    const actionLabel = nextStatus === "blocked" ? "block" : "unblock";
-
-    const confirmed = window.confirm(
-      `Are you sure you want to ${actionLabel} ${user.name}?`,
-    );
-
-    if (!confirmed) return;
-
-    try {
-      setOpenActionId(null);
-      setUpdatingId(user._id);
-
-      await apiRequest(`/api/users/${user._id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: nextStatus }),
-      });
-
-      toast.success(
-        nextStatus === "blocked"
-          ? "User blocked successfully."
-          : "User unblocked successfully.",
-      );
-
-      await fetchUsers();
-    } catch (err) {
-      toast.error(err.message || "Failed to update user status.");
-    } finally {
-      setUpdatingId("");
-    }
+    setPendingAction({
+      type: "status",
+      user,
+      nextStatus,
+    });
   };
 
-  const updateUserRole = async (user, nextRole) => {
-    const roleLabel = getRoleLabel(nextRole);
+  const updateUserRole = (user, nextRole) => {
+    setPendingAction({
+      type: "role",
+      user,
+      nextRole,
+    });
+  };
 
-    const confirmed = window.confirm(
-      `Are you sure you want to make ${user.name} a ${roleLabel}?`,
-    );
+  const handleConfirmAction = async () => {
+    if (!pendingAction) return;
 
-    if (!confirmed) return;
+    const { type, user } = pendingAction;
 
     try {
-      setOpenActionId(null);
       setUpdatingId(user._id);
 
-      await apiRequest(`/api/users/${user._id}/role`, {
-        method: "PATCH",
-        body: JSON.stringify({ role: nextRole }),
-      });
+      if (type === "status") {
+        await apiRequest(`/api/users/${user._id}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: pendingAction.nextStatus }),
+        });
 
-      toast.success(`User promoted to ${roleLabel} successfully.`);
+        toast.success(
+          pendingAction.nextStatus === "blocked"
+            ? "User blocked successfully."
+            : "User unblocked successfully.",
+        );
+      } else {
+        await apiRequest(`/api/users/${user._id}/role`, {
+          method: "PATCH",
+          body: JSON.stringify({ role: pendingAction.nextRole }),
+        });
 
+        toast.success(
+          `User promoted to ${getRoleLabel(pendingAction.nextRole)} successfully.`,
+        );
+      }
+
+      setPendingAction(null);
       await fetchUsers();
     } catch (err) {
-      toast.error(err.message || "Failed to update user role.");
+      toast.error(
+        err.message ||
+          (type === "status"
+            ? "Failed to update user status."
+            : "Failed to update user role."),
+      );
     } finally {
       setUpdatingId("");
     }
@@ -427,6 +428,43 @@ export default function AllUsers() {
           </>
         )}
       </section>
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={
+          pendingAction?.type === "status"
+            ? pendingAction.nextStatus === "blocked"
+              ? "Block User?"
+              : "Unblock User?"
+            : pendingAction?.nextRole === "admin"
+              ? "Promote to Admin?"
+              : "Promote to Volunteer?"
+        }
+        description={
+          pendingAction?.type === "status"
+            ? `Are you sure you want to ${
+                pendingAction.nextStatus === "blocked" ? "block" : "unblock"
+              } ${pendingAction.user.name}?`
+            : `Are you sure you want to make ${pendingAction?.user.name} a ${getRoleLabel(
+                pendingAction?.nextRole,
+              )}?`
+        }
+        confirmLabel={
+          pendingAction?.type === "status"
+            ? pendingAction.nextStatus === "blocked"
+              ? "Block User"
+              : "Unblock User"
+            : "Confirm Promotion"
+        }
+        variant={
+          pendingAction?.type === "status" &&
+          pendingAction.nextStatus === "blocked"
+            ? "danger"
+            : "default"
+        }
+        isLoading={Boolean(updatingId)}
+        onConfirm={handleConfirmAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   );
 }

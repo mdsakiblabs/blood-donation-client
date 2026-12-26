@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiRequest } from "@/services/api-client";
+import ConfirmDialog from "@/components/shared/confirm-dialog";
 
 const filters = [
   { label: "All Requests", value: "all" },
@@ -62,6 +63,7 @@ export default function AllDonationRequests({ role }) {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [selectedRequest, setSelectedRequest] = useState(null);
 
   const fetchRequests = useCallback(async () => {
     try {
@@ -136,21 +138,18 @@ export default function AllDonationRequests({ role }) {
     }
   };
 
-  const handleDelete = async (request) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the donation request for ${request.recipientName}? This action cannot be undone.`,
-    );
-
-    if (!confirmed) return;
+  const handleDelete = async () => {
+    if (!selectedRequest) return;
 
     try {
-      setDeletingId(request._id);
+      setDeletingId(selectedRequest._id);
 
-      await apiRequest(`/api/donations/${request._id}`, {
+      await apiRequest(`/api/donations/${selectedRequest._id}`, {
         method: "DELETE",
       });
 
       toast.success("Donation request deleted successfully.");
+      setSelectedRequest(null);
       await fetchRequests();
     } catch (err) {
       toast.error(err.message || "Failed to delete donation request.");
@@ -536,7 +535,7 @@ export default function AllDonationRequests({ role }) {
                               disabled={
                                 Boolean(deletingId) || Boolean(updatingId)
                               }
-                              onClick={() => handleDelete(request)}
+                              onClick={() => setSelectedRequest(request)}
                               title="Delete request"
                               aria-label={`Delete request for ${request.recipientName}`}
                               className="inline-flex items-center justify-center rounded-lg bg-rose-50 p-2 text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
@@ -561,6 +560,20 @@ export default function AllDonationRequests({ role }) {
           </div>
         )}
       </section>
+      <ConfirmDialog
+        open={Boolean(selectedRequest)}
+        title="Delete Donation Request?"
+        description={
+          selectedRequest
+            ? `Are you sure you want to delete the donation request for ${selectedRequest.recipientName}? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete Request"
+        isLoading={Boolean(deletingId)}
+        variant="danger"
+        onConfirm={handleDelete}
+        onCancel={() => setSelectedRequest(null)}
+      />
     </div>
   );
 }

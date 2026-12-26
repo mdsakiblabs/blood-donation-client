@@ -22,6 +22,7 @@ import {
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/services/api-client";
+import ConfirmDialog from "@/components/shared/confirm-dialog";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -78,6 +79,7 @@ export default function DonationRequestDetails() {
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
   const [accepting, setAccepting] = useState(false);
+  const [showAcceptDialog, setShowAcceptDialog] = useState(false);
   const [error, setError] = useState("");
 
   // Redirect logged-out visitors from public donation details
@@ -152,12 +154,6 @@ export default function DonationRequestDetails() {
   const handleAcceptRequest = async () => {
     if (accepting) return;
 
-    const confirmed = window.confirm(
-      "Are you sure you want to accept this blood donation request?",
-    );
-
-    if (!confirmed) return;
-
     setAccepting(true);
 
     try {
@@ -169,6 +165,7 @@ export default function DonationRequestDetails() {
         result.message || "Donation request accepted successfully.",
       );
 
+      setShowAcceptDialog(false);
       await fetchRequest();
     } catch (err) {
       toast.error(err.message || "Unable to accept this request.");
@@ -492,7 +489,7 @@ export default function DonationRequestDetails() {
 
                   <button
                     type="button"
-                    onClick={handleAcceptRequest}
+                    onClick={() => setShowAcceptDialog(true)}
                     disabled={accepting}
                     className="btn-primary flex h-12 w-full items-center justify-center rounded-xl px-4 text-sm disabled:cursor-not-allowed disabled:opacity-60"
                   >
@@ -513,6 +510,16 @@ export default function DonationRequestDetails() {
           </section>
         </aside>
       </div>
+      <ConfirmDialog
+        open={showAcceptDialog}
+        title="Accept Donation Request?"
+        description="Are you sure you want to accept this blood donation request? By confirming, you agree to donate blood to this recipient."
+        confirmLabel="Accept Request"
+        variant="default"
+        isLoading={accepting}
+        onConfirm={handleAcceptRequest}
+        onCancel={() => setShowAcceptDialog(false)}
+      />
     </div>
   );
 }
